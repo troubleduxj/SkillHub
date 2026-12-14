@@ -1,0 +1,30 @@
+name = "skillhub-api"
+main = "src/worker.ts"
+compatibility_date = "2025-04-01"
+
+# Cloudflare D1 (Free Tier: 5 GB storage, 5M reads/day, 100k writes/day, no credit card required)
+# Run `npx wrangler d1 create skillhub-db` and replace database_id below before deploying.
+[[d1_databases]]
+binding = "DB"
+database_name = "skillhub-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Optional Cloudflare R2 bucket for large skill assets (Free Tier: 10 GB)
+# Uncomment after creating bucket with `npx wrangler r2 bucket create skillhub-vault`
+# [[r2_buckets]]
+# binding = "SKILL_BUCKET"
+# bucket_name = "skillhub-vault"
+
+[vars]
+APP_ENV = "production"
+STORAGE_DRIVER = "sqlite"
+CORS_ORIGIN = "*"
+PUBLIC_CATALOG_ENABLED = "true"
+ALLOW_SELF_REGISTRATION = "true"
+JWT_ACCESS_TTL_SECONDS = "900"
+JWT_REFRESH_TTL_SECONDS = "604800"
+BOOTSTRAP_ADMIN_USERNAME = "admin"
+BOOTSTRAP_ADMIN_EMAIL = "admin@skillhub.local"
+CENTRAL_GITHUB_REPO = ""
+CENTRAL_GITHUB_BRANCH = "main"
