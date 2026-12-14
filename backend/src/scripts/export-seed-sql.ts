@@ -50,11 +50,12 @@ for (const table of tables) {
   }
 }
 
-// Rebuild FTS5 index entries inside remote D1
+// Rebuild FTS5 index entries inside remote D1 idempotently
 const ftsRows = await memDb.query<Record<string, unknown>>(
   'SELECT skill_id, slug, name, summary, tags_text, skill_md_text FROM skills_fts',
 );
 for (const row of ftsRows) {
+  lines.push(`DELETE FROM skills_fts WHERE skill_id = ${sqlLiteral(row.skill_id)};`);
   lines.push(
     `INSERT INTO skills_fts (skill_id, slug, name, summary, tags_text, skill_md_text) VALUES (${sqlLiteral(row.skill_id)}, ${sqlLiteral(row.slug)}, ${sqlLiteral(row.name)}, ${sqlLiteral(row.summary)}, ${sqlLiteral(row.tags_text)}, ${sqlLiteral(row.skill_md_text)});`,
   );

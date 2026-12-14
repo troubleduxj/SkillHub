@@ -1,89 +1,62 @@
-# SkillHub 免费托管部署手册（Cloudflare + GitHub）
+# SkillHub 免费托管部署手册（Cloudflare + GitHub Actions 全自动部署）
 
-SkillHub 原生支持零服务器费用托管：后端运行在 **Cloudflare Workers + D1 SQLite（免费版无需绑定信用卡）**，前端可托管于 **Cloudflare Pages** 或 **GitHub Pages**，精选 Skill 归档至 **GitHub 公开仓库**。
-
----
-
-## 方案一：Cloudflare 全家桶免费托管（推荐，完整动态平台）
-
-### 免费额度参考（无需绑卡）
-- **Cloudflare Workers**：100,000 次请求 / 天
-- **Cloudflare D1 (SQLite + FTS5)**：5 GB 存储、500 万次读取 / 天、10 万次写入 / 天
-- **Cloudflare Pages**：静态站点不限流量、自动 HTTPS 与全球 CDN
-
-### 步骤 1：创建 Cloudflare D1 数据库并应用迁移
-
-```bash
-cd backend
-pnpm install
-npx wrangler login
-npx wrangler d1 create skillhub-db
-```
-
-将命令行输出的 `database_id` 填入 `backend/wrangler.toml` 中的 `[[d1_databases]]` 节点，然后执行远程建表迁移：
-
-```bash
-npx wrangler d1 migrations apply skillhub-db --remote
-```
-
-### 步骤 2：配置生产密钥并部署 Worker 后端
-
-```bash
-# 必填：强随机 JWT 密钥（至少 32 位）
-npx wrangler secret put JWT_SECRET
-
-# 必填（首次启动初始化管理员账号后可移除或保留）
-npx wrangler secret put BOOTSTRAP_ADMIN_PASSWORD
-
-# 可选：提升上游 GitHub API 速率限制
-npx wrangler secret put GITHUB_TOKEN
-
-# 可选：启用中央精选 GitHub 仓库不可变镜像
-npx wrangler secret put CENTRAL_GITHUB_TOKEN
-```
-
-在 `backend/wrangler.toml` 的 `[vars]` 中设置 `CORS_ORIGIN`（你的前端域名，如 `https://skillhub-web.pages.dev`）和可选 `CENTRAL_GITHUB_REPO`，然后部署：
-
-```bash
-npx wrangler deploy
-```
-
-> **（可选）导入初始示例数据至远程 D1**：
-> ```bash
-> pnpm run export-seed-sql
-> npx wrangler d1 execute skillhub-db --remote --file=./seed-remote.sql
-> ```
-
-### 步骤 3：部署独立前端至 Cloudflare Pages
-
-```bash
-cd ../frontend
-pnpm install
-VITE_API_BASE_URL=https://<your-worker>.workers.dev pnpm run build
-npx wrangler pages deploy dist --project-name skillhub-web
-```
-
-或者直接在 Cloudflare Dashboard 关联你的 GitHub 仓库：
-- Root directory：`frontend`
-- Build command：`pnpm install && pnpm run build`
-- Output directory：`dist`
-- 环境变量：`VITE_API_BASE_URL=https://<your-worker>.workers.dev`
+SkillHub 原生支持零服务器费用托管：后端运行在 **Cloudflare Workers + D1 SQLite（免费版无需绑定信用卡）**，前端托管于 **Cloudflare Pages**（或可选 GitHub Pages），精选 Skill 归档至 **GitHub 公开仓库**。
 
 ---
 
-## 方案二：GitHub Pages 免费托管前端 + Cloudflare Workers 免费后端
+## 推荐方式：GitHub Actions 一键全自动部署（无需本地安装 Wrangler）
 
-如果你更希望前端与仓库一起托管在 GitHub Pages：
+仓库内置的 [.github/workflows/deploy-cloudflare.yml](../.github/workflows/deploy-cloudflare.yml) 已实现全自动编排，每次推送到 `main` 分支或手动运行工作流时会自动完成：
 
-1. 按方案一完成后端 Cloudflare Workers + D1 部署，获取后端 URL（如 `https://skillhub-api.<account>.workers.dev`）。
-2. 在 GitHub 仓库 Settings → **Pages** 中将 Source 设为 **GitHub Actions**。
-3. 在仓库 Settings → **Secrets and variables → Actions → Variables** 中新增：
-   - `SKILLHUB_API_BASE_URL` = `https://skillhub-api.<account>.workers.dev`
-4. 确保后端 `CORS_ORIGIN` 包含 `https://<your-github-username>.github.io`。
-5. 手动触发或推送到 `main` 分支运行 `.github/workflows/deploy-github-pages.yml`，即可通过 `https://<your-github-username>.github.io/<repo-name>/` 免费访问完整前端门户。
+1. 自动运行后端 TypeScript 检查与全量 Vitest 测试；
+2. 自动检测并创建 Cloudflare D1 数据库（默认名 `skillhub-db`）并注入 `database_id`；
+3. 自动应用 D1 SQL 建表迁移；首次空库时自动导入初始分类、4 角色演示账号与 6 个精选示例 Skill；
+4. 自动部署 Cloudflare Worker（默认名 `skillhub-api`）并同步生产密钥；
+5. 自动捕获 Worker 的 `*.workers.dev` 地址注入前端构建，自动创建并部署 Cloudflare Pages（默认名 `skillhub-web`），在 Actions Summary 中输出全部线上访问链接。
+
+### 步骤 1：在 Cloudflare 获取 2 个核心凭证
+
+1. **获取 `CLOUDFLARE_ACCOUNT_ID`**：
+   - 登录 https://dash.cloudflare.com/ → 进入左侧 **Workers & Pages** → 在页面右侧栏复制 **Account ID**。
+2. **创建 `CLOUDFLARE_API_TOKEN`**：
+   - 打开 https://dash.cloudflare.com/profile/api-tokens → 点击 **Create Token** → 选择最下方 **Create Custom Token**。
+   - 名称填 `SkillHub-GitHub-Actions`，在 **Permissions** 添加以下 4 条 **Account** 级权限：
+     - `Account` → **D1** → `Edit`
+     - `Account` → **Workers Scripts** → `Edit`
+     - `Account` → **Cloudflare Pages** → `Edit`
+     - `Account` → **Account Settings** → `Read`
+   - 点击 **Continue to summary** → **Create Token**，复制生成的 Token。
+
+### 步骤 2：在 GitHub 仓库配置 Secrets
+
+打开你的 GitHub 仓库 → **Settings** → **Secrets and variables** → **Actions** → **Secrets** → **New repository secret**：
+
+| Secret 名称 | 是否必填 | 说明 |
+| :--- | :---: | :--- |
+| `CLOUDFLARE_API_TOKEN` | **必填** | 步骤 1 创建的 Cloudflare API Token |
+| `CLOUDFLARE_ACCOUNT_ID` | **必填** | 步骤 1 复制的 Cloudflare Account ID |
+| `JWT_SECRET` | **强烈建议** | 至少 32 位随机字符串，用于签发用户登录 JWT |
+| `BOOTSTRAP_ADMIN_PASSWORD` | 可选 | 初始管理员密码（仅首次空库有效，不填时示例种子使用默认演示密码） |
+| `UPSTREAM_GITHUB_TOKEN` | 可选 | GitHub PAT，提升导入外部仓库时的 GitHub API 速率限制（5,000 次/小时） |
+| `CENTRAL_GITHUB_TOKEN` | 可选 | 拥有中央精选仓库 `Contents: Read & Write` 权限的 PAT |
+
+> **可选自定义名称（Actions → Variables）**：如果 `skillhub-api` / `skillhub-web` / `skillhub-db` 已被占用或想自定义，可在 **Variables** 中设置 `CLOUDFLARE_WORKER_NAME`、`CLOUDFLARE_PAGES_PROJECT`、`CLOUDFLARE_D1_NAME`、`CORS_ORIGIN`、`CENTRAL_GITHUB_REPO` 或 `SKILLHUB_API_BASE_URL`。
+
+### 步骤 3：触发首次自动部署
+
+- 进入仓库 **Actions** → 点击 **Deploy SkillHub to Cloudflare (Free Tier)** → 点击右侧 **Run workflow**（或向 `main` 推送新提交）。
+- 约 1–2 分钟运行变绿后，点击本次运行详情页，**Summary** 面板会直接列出：
+  - **Web Portal**：`https://skillhub-web.pages.dev`
+  - **Backend API**：`https://skillhub-api.<your-subdomain>.workers.dev`
+  - **OpenAPI 3.1 文档**：`https://skillhub-api.<your-subdomain>.workers.dev/docs`
+
+> **安全提醒**：线上站点部署完成后，请尽快使用管理员账号登录并修改或禁用不需要的演示账号，或在 Cloudflare 控制台替换 `JWT_SECRET`。
 
 ---
 
-## 可选升级：绑定 Cloudflare R2 对象存储
+## 备选方案：GitHub Pages 托管前端 + Cloudflare Workers 后端
 
-若未来收录包含较大资源文件的 Skill，可在开通 R2（免费 10 GB）后取消注释 `backend/wrangler.toml` 中的 `[[r2_buckets]]` 配置并重新 `wrangler deploy`，后端会自动检测 `env.SKILL_BUCKET` 并切换为 R2 存储驱动，无需修改任何业务代码。
+1. 先按上方流程部署好 Cloudflare Worker 后端，记录其 URL。
+2. 在 GitHub 仓库 **Settings → Pages** 中将 Source 设为 **GitHub Actions**。
+3. 在 **Settings → Secrets and variables → Actions → Variables** 中设置 `SKILLHUB_API_BASE_URL` 为你的 Worker URL。
+4. 在 **Actions** 手动触发 **Deploy SkillHub Frontend to GitHub Pages** 即可。

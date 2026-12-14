@@ -2,12 +2,6 @@ name: Deploy SkillHub Frontend to GitHub Pages
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "frontend/**"
-      - ".github/workflows/deploy-github-pages.yml"
 
 permissions:
   contents: read
