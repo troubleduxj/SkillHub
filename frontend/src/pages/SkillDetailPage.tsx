@@ -27,12 +27,15 @@ import {
 import { MarkdownView } from '../components/MarkdownView';
 import { SecurityReportPanel } from '../components/SecurityReportPanel';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n';
+import type { TranslationKey } from '../i18n/translations';
 
 type DetailTab = 'overview' | 'resources' | 'versions' | 'security' | 'api';
 
 export function SkillDetailPage() {
   const { slug = '' } = useParams();
   const { hasRole } = useAuth();
+  const { t, categoryLabel } = useI18n();
   const qc = useQueryClient();
 
   const [selectedVersion, setSelectedVersion] = useState<string>('latest');
@@ -100,7 +103,11 @@ export function SkillDetailPage() {
         ? skillApi.deprecate(slug, vars.ver, vars.reason)
         : skillApi.yank(slug, vars.ver, vars.reason),
     onSuccess: (_, vars) => {
-      setActionBanner({ kind: 'ok', text: `Version v${vars.ver} marked as ${vars.action}d.` });
+      const statusKey = (vars.action === 'deprecate' ? 'badge.status.deprecated' : 'badge.status.yanked') as TranslationKey;
+      setActionBanner({
+        kind: 'ok',
+        text: t('detail.lifecycleUpdated', { version: vars.ver, status: t(statusKey) }),
+      });
       void qc.invalidateQueries({ queryKey: ['skill', slug] });
       void qc.invalidateQueries({ queryKey: ['skill-version', slug, effectiveVersion] });
     },
@@ -120,9 +127,9 @@ export function SkillDetailPage() {
   if (skillQ.isError || !skillQ.data) {
     return (
       <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
-        {(skillQ.error as Error)?.message || 'Skill not found.'}{' '}
+        {(skillQ.error as Error)?.message || t('detail.notFound')}{' '}
         <Link to="/" className="font-semibold underline">
-          Return to Explore
+          {t('detail.returnExplore')}
         </Link>
       </div>
     );
@@ -189,11 +196,11 @@ skill_markdown = resp.text`;
             <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-500">
               <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-700">{skill.slug}</span>
               <span>·</span>
-              <span>owner: @{skill.owner_username}</span>
+              <span>{t('detail.owner', { username: skill.owner_username })}</span>
               {skill.category && (
                 <>
                   <span>·</span>
-                  <span>{skill.category.name}</span>
+                  <span>{categoryLabel(skill.category.slug, skill.category.name)}</span>
                 </>
               )}
             </div>
@@ -206,12 +213,12 @@ skill_markdown = resp.text`;
               )}
               <LicenseBadge spdx={ver?.provenance.license_spdx || skill.license_spdx} />
               {ver && <MirrorBadge status={ver.provenance.mirror_status} />}
-              {skill.tags.map((t) => (
+              {skill.tags.map((tg) => (
                 <span
-                  key={t}
+                  key={tg}
                   className="rounded-md bg-slate-50 px-2 py-0.5 font-mono text-xs text-slate-600 ring-1 ring-slate-200"
                 >
-                  #{t}
+                  #{tg}
                 </span>
               ))}
             </div>
@@ -219,14 +226,14 @@ skill_markdown = resp.text`;
 
           <div className="flex flex-wrap items-center gap-2">
             <select
-              aria-label="Select Version"
+              aria-label={t('detail.col.version')}
               value={effectiveVersion}
               onChange={(e) => setSelectedVersion(e.target.value)}
               className="rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs font-semibold text-slate-800"
             >
               {skill.versions.map((v) => (
                 <option key={v.id} value={v.version}>
-                  v{v.version} ({v.status})
+                  v{v.version} ({t(`badge.status.${v.status}` as TranslationKey)})
                 </option>
               ))}
             </select>
@@ -236,7 +243,7 @@ skill_markdown = resp.text`;
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
             >
               <Download className="h-3.5 w-3.5" />
-              Bundle .tar.gz
+              {t('detail.bundleBtn')}
             </a>
 
             {hasRole('contributor') && (
@@ -247,7 +254,7 @@ skill_markdown = resp.text`;
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${syncMut.isPending ? 'animate-spin' : ''}`} />
-                Sync Upstream
+                {t('detail.syncBtn')}
               </button>
             )}
           </div>
@@ -259,7 +266,7 @@ skill_markdown = resp.text`;
             <div className="flex items-center gap-2">
               <GitBranch className="h-4 w-4 shrink-0 text-slate-400" />
               <div className="min-w-0">
-                <div className="text-slate-500">Upstream Source</div>
+                <div className="text-slate-500">{t('detail.upstreamSource')}</div>
                 <a
                   href={ver.provenance.github_url}
                   target="_blank"
@@ -276,7 +283,7 @@ skill_markdown = resp.text`;
             <div className="flex items-center gap-2">
               <GitCommit className="h-4 w-4 shrink-0 text-slate-400" />
               <div className="min-w-0">
-                <div className="text-slate-500">Pinned Commit SHA</div>
+                <div className="text-slate-500">{t('detail.pinnedCommit')}</div>
                 <a
                   href={ver.provenance.upstream_commit_url}
                   target="_blank"
@@ -291,7 +298,7 @@ skill_markdown = resp.text`;
             <div className="flex items-center gap-2">
               <Shield className="h-4 w-4 shrink-0 text-slate-400" />
               <div className="min-w-0">
-                <div className="text-slate-500">Integrity SHA-256</div>
+                <div className="text-slate-500">{t('detail.integritySha')}</div>
                 <div className="truncate font-mono text-slate-800" title={ver.integrity_sha256}>
                   {ver.integrity_sha256.slice(0, 20)}…
                 </div>
@@ -305,11 +312,11 @@ skill_markdown = resp.text`;
       <div className="flex flex-wrap gap-1 border-b border-slate-200">
         {(
           [
-            ['overview', 'Overview (SKILL.md)', FileText],
-            ['resources', `Resources (${ver?.files.length ?? 0})`, FolderTree],
-            ['versions', `Versions (${skill.versions.length})`, GitBranch],
-            ['security', 'Security & License', Shield],
-            ['api', 'Agent API', Terminal],
+            ['overview', t('detail.tab.overview'), FileText],
+            ['resources', t('detail.tab.resources', { count: ver?.files.length ?? 0 }), FolderTree],
+            ['versions', t('detail.tab.versions', { count: skill.versions.length }), GitBranch],
+            ['security', t('detail.tab.security'), Shield],
+            ['api', t('detail.tab.api'), Terminal],
           ] as const
         ).map(([id, label, Icon]) => (
           <button
@@ -342,7 +349,7 @@ skill_markdown = resp.text`;
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
               >
                 <Code2 className="h-3.5 w-3.5" />
-                {showRawMd ? 'Rendered View' : 'Raw Markdown'}
+                {showRawMd ? t('detail.renderedView') : t('detail.rawMarkdown')}
               </button>
               {contentQ.data && (
                 <button
@@ -350,8 +357,12 @@ skill_markdown = resp.text`;
                   onClick={() => copyText('skillmd', contentQ.data.content)}
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
                 >
-                  {copiedId === 'skillmd' ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                  Copy
+                  {copiedId === 'skillmd' ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                  {copiedId === 'skillmd' ? t('common.copied') : t('common.copy')}
                 </button>
               )}
             </div>
@@ -368,7 +379,7 @@ skill_markdown = resp.text`;
               <MarkdownView content={contentQ.data.content} />
             )
           ) : (
-            <div className="text-sm text-slate-500">SKILL.md content unavailable for this version.</div>
+            <div className="text-sm text-slate-500">{t('detail.skillMdUnavailable')}</div>
           )}
         </div>
       )}
@@ -377,7 +388,7 @@ skill_markdown = resp.text`;
         <div className="grid gap-4 lg:grid-cols-12">
           <div className="rounded-xl border border-slate-200 bg-white p-3 lg:col-span-4">
             <div className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Package Files ({ver.files.length})
+              {t('detail.packageFiles', { count: ver.files.length })}
             </div>
             <div className="space-y-1">
               {ver.files.map((f) => (
@@ -417,7 +428,7 @@ skill_markdown = resp.text`;
                 {resourceQ.data.text}
               </pre>
             ) : (
-              <div className="text-sm text-slate-500">Select a file to inspect its contents.</div>
+              <div className="text-sm text-slate-500">{t('detail.selectFileHint')}</div>
             )}
           </div>
         </div>
@@ -428,13 +439,15 @@ skill_markdown = resp.text`;
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
               <tr>
-                <th className="px-4 py-3 font-semibold">Version</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold">Security</th>
-                <th className="px-4 py-3 font-semibold">Commit</th>
-                <th className="px-4 py-3 font-semibold">Central Mirror</th>
-                <th className="px-4 py-3 font-semibold">Published</th>
-                {hasRole('reviewer') && <th className="px-4 py-3 font-semibold">Governance</th>}
+                <th className="px-4 py-3 font-semibold">{t('detail.col.version')}</th>
+                <th className="px-4 py-3 font-semibold">{t('detail.col.status')}</th>
+                <th className="px-4 py-3 font-semibold">{t('detail.col.security')}</th>
+                <th className="px-4 py-3 font-semibold">{t('detail.col.commit')}</th>
+                <th className="px-4 py-3 font-semibold">{t('detail.col.mirror')}</th>
+                <th className="px-4 py-3 font-semibold">{t('detail.col.published')}</th>
+                {hasRole('reviewer') && (
+                  <th className="px-4 py-3 font-semibold">{t('detail.col.governance')}</th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -485,31 +498,31 @@ skill_markdown = resp.text`;
                               onClick={() => mirrorMut.mutate(v.version)}
                               className="rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
                             >
-                              Mirror
+                              {t('detail.action.mirror')}
                             </button>
                             <button
                               type="button"
                               onClick={() => {
-                                const reason = window.prompt('Deprecation reason:');
+                                const reason = window.prompt(t('detail.prompt.deprecate'));
                                 if (reason && reason.trim().length >= 3) {
                                   lifecycleMut.mutate({ ver: v.version, action: 'deprecate', reason });
                                 }
                               }}
                               className="rounded border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800 hover:bg-amber-100"
                             >
-                              Deprecate
+                              {t('detail.action.deprecate')}
                             </button>
                             <button
                               type="button"
                               onClick={() => {
-                                const reason = window.prompt('Emergency yank reason:');
+                                const reason = window.prompt(t('detail.prompt.yank'));
                                 if (reason && reason.trim().length >= 3) {
                                   lifecycleMut.mutate({ ver: v.version, action: 'yank', reason });
                                 }
                               }}
                               className="rounded border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
                             >
-                              Yank
+                              {t('detail.action.yank')}
                             </button>
                           </>
                         )}
@@ -528,17 +541,17 @@ skill_markdown = resp.text`;
       {activeTab === 'api' && (
         <div className="space-y-4">
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 text-sm text-indigo-900">
-            Third-party Agents load this skill directly on demand via standard OpenAPI v1 — no local installation or platform lock-in required. Issue a read-only key in{' '}
+            {t('detail.apiNotice')}{' '}
             <Link to="/api-keys" className="font-semibold underline">
-              API Keys
+              {t('nav.apiKeys')}
             </Link>
             .
           </div>
 
           {[
-            { id: 'curl', title: 'cURL (Raw SKILL.md & Manifest)', code: curlSnippet },
-            { id: 'ts', title: 'TypeScript / JavaScript (Standard Fetch)', code: tsSnippet },
-            { id: 'py', title: 'Python (Requests)', code: pySnippet },
+            { id: 'curl', title: t('detail.apiSnippet.curl'), code: curlSnippet },
+            { id: 'ts', title: t('detail.apiSnippet.ts'), code: tsSnippet },
+            { id: 'py', title: t('detail.apiSnippet.py'), code: pySnippet },
           ].map((block) => (
             <div key={block.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
@@ -548,8 +561,12 @@ skill_markdown = resp.text`;
                   onClick={() => copyText(block.id, block.code)}
                   className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
                 >
-                  {copiedId === block.id ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                  Copy
+                  {copiedId === block.id ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                  {copiedId === block.id ? t('common.copied') : t('common.copy')}
                 </button>
               </div>
               <pre className="overflow-x-auto bg-slate-950 p-4 font-mono text-xs leading-relaxed text-sky-100">

@@ -2,16 +2,20 @@ import { Hexagon, KeyRound, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n';
+import type { TranslationKey } from '../i18n/translations';
+import type { UserRole } from '../types/api';
 
-const DEMO_ACCOUNTS = [
-  { role: 'Admin', id: 'admin', pw: 'Admin@SkillHub2026!' },
-  { role: 'Reviewer', id: 'reviewer', pw: 'Reviewer@SkillHub2026!' },
-  { role: 'Contributor', id: 'contributor', pw: 'Contrib@SkillHub2026!' },
-  { role: 'Consumer', id: 'consumer', pw: 'Consumer@SkillHub2026!' },
+const DEMO_ACCOUNTS: Array<{ role: UserRole; id: string; pw: string }> = [
+  { role: 'admin', id: 'admin', pw: 'Admin@SkillHub2026!' },
+  { role: 'reviewer', id: 'reviewer', pw: 'Reviewer@SkillHub2026!' },
+  { role: 'contributor', id: 'contributor', pw: 'Contrib@SkillHub2026!' },
+  { role: 'consumer', id: 'consumer', pw: 'Consumer@SkillHub2026!' },
 ];
 
 export function AuthPage() {
   const { login, register } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -55,9 +59,9 @@ export function AuthPage() {
           </span>
           <div>
             <h1 className="text-lg font-bold text-slate-900">
-              {mode === 'login' ? 'Sign in to SkillHub' : 'Create SkillHub Account'}
+              {mode === 'login' ? t('auth.signInTitle') : t('auth.registerTitle')}
             </h1>
-            <p className="text-xs text-slate-500">Independent identity & RBAC access</p>
+            <p className="text-xs text-slate-500">{t('auth.subtitle')}</p>
           </div>
         </div>
 
@@ -72,7 +76,7 @@ export function AuthPage() {
               mode === 'login' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
             }`}
           >
-            Sign In
+            {t('auth.tab.signIn')}
           </button>
           <button
             type="button"
@@ -84,7 +88,7 @@ export function AuthPage() {
               mode === 'register' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
             }`}
           >
-            Register
+            {t('auth.tab.register')}
           </button>
         </div>
 
@@ -92,21 +96,23 @@ export function AuthPage() {
           {mode === 'login' ? (
             <div>
               <label className="block text-xs font-semibold text-slate-600">
-                Username or Email
+                {t('auth.identifierLabel')}
               </label>
               <input
                 required
                 type="text"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="admin or admin@skillhub.local"
+                placeholder={t('auth.identifierPlaceholder')}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
           ) : (
             <>
               <div>
-                <label className="block text-xs font-semibold text-slate-600">Username</label>
+                <label className="block text-xs font-semibold text-slate-600">
+                  {t('auth.usernameLabel')}
+                </label>
                 <input
                   required
                   type="text"
@@ -117,7 +123,9 @@ export function AuthPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600">Email</label>
+                <label className="block text-xs font-semibold text-slate-600">
+                  {t('auth.emailLabel')}
+                </label>
                 <input
                   required
                   type="email"
@@ -129,7 +137,7 @@ export function AuthPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600">
-                  Display Name (optional)
+                  {t('auth.displayNameLabel')}
                 </label>
                 <input
                   type="text"
@@ -143,14 +151,16 @@ export function AuthPage() {
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600">Password</label>
+            <label className="block text-xs font-semibold text-slate-600">
+              {t('auth.passwordLabel')}
+            </label>
             <input
               required
               minLength={8}
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 8 characters"
+              placeholder={t('auth.passwordPlaceholder')}
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
@@ -167,7 +177,7 @@ export function AuthPage() {
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
           >
             {mode === 'login' ? <KeyRound className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-            {busy ? 'Authenticating...' : mode === 'login' ? 'Sign In' : 'Create Account'}
+            {busy ? t('auth.busy') : mode === 'login' ? t('auth.submitLogin') : t('auth.submitRegister')}
           </button>
         </form>
       </div>
@@ -175,10 +185,8 @@ export function AuthPage() {
       {/* Local Demo Accounts Quick-Fill */}
       {mode === 'login' && (
         <div className="rounded-xl border border-slate-200 bg-slate-100/70 p-4 text-xs">
-          <div className="font-semibold text-slate-700">Seeded Demo Accounts (Local Dev)</div>
-          <p className="mt-0.5 text-slate-500">
-            Click any role below to pre-fill credentials created by <code className="font-mono">pnpm run seed</code>:
-          </p>
+          <div className="font-semibold text-slate-700">{t('auth.demoTitle')}</div>
+          <p className="mt-0.5 text-slate-500">{t('auth.demoHint')}</p>
           <div className="mt-2.5 grid grid-cols-2 gap-2">
             {DEMO_ACCOUNTS.map((acc) => (
               <button
@@ -190,7 +198,9 @@ export function AuthPage() {
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-left hover:border-slate-400"
               >
-                <div className="font-semibold text-slate-800">{acc.role}</div>
+                <div className="font-semibold text-slate-800">
+                  {t(`role.${acc.role}` as TranslationKey)}
+                </div>
                 <div className="font-mono text-[11px] text-slate-500">{acc.id}</div>
               </button>
             ))}

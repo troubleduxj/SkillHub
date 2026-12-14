@@ -1,12 +1,16 @@
 import { CheckCircle2, FileCode, ShieldAlert } from 'lucide-react';
+import { useI18n } from '../i18n';
+import type { TranslationKey } from '../i18n/translations';
 import type { SecurityScanReport } from '../types/api';
 import { LicenseBadge, RiskBadge } from './Badges';
 
 export function SecurityReportPanel({ scan }: { scan: SecurityScanReport | null }) {
+  const { t } = useI18n();
+
   if (!scan) {
     return (
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-sm text-slate-500">
-        No automated security scan report available for this version.
+        {t('security.empty')}
       </div>
     );
   }
@@ -16,7 +20,7 @@ export function SecurityReportPanel({ scan }: { scan: SecurityScanReport | null 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Security Score
+            {t('security.scoreTitle')}
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-3xl font-bold text-slate-900">{scan.score}</span>
@@ -29,40 +33,40 @@ export function SecurityReportPanel({ scan }: { scan: SecurityScanReport | null 
 
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Findings Breakdown
+            {t('security.findingsBreakdown')}
           </div>
           <div className="mt-3 grid grid-cols-4 gap-2 text-center">
             <div className="rounded-lg bg-rose-50 px-2 py-1.5">
               <div className="text-base font-bold text-rose-700">{scan.summary.critical}</div>
-              <div className="text-[11px] text-rose-600">Crit</div>
+              <div className="text-[11px] text-rose-600">{t('security.critShort')}</div>
             </div>
             <div className="rounded-lg bg-orange-50 px-2 py-1.5">
               <div className="text-base font-bold text-orange-700">{scan.summary.high}</div>
-              <div className="text-[11px] text-orange-600">High</div>
+              <div className="text-[11px] text-orange-600">{t('security.highShort')}</div>
             </div>
             <div className="rounded-lg bg-amber-50 px-2 py-1.5">
               <div className="text-base font-bold text-amber-700">{scan.summary.medium}</div>
-              <div className="text-[11px] text-amber-600">Med</div>
+              <div className="text-[11px] text-amber-600">{t('security.medShort')}</div>
             </div>
             <div className="rounded-lg bg-slate-100 px-2 py-1.5">
               <div className="text-base font-bold text-slate-700">{scan.summary.low}</div>
-              <div className="text-[11px] text-slate-600">Low</div>
+              <div className="text-[11px] text-slate-600">{t('security.lowShort')}</div>
             </div>
           </div>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            License Compliance
+            {t('security.licenseCompliance')}
           </div>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <LicenseBadge spdx={scan.license_detected} />
             <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-              {scan.license_compatibility.replace('_', ' ')}
+              {t(`badge.license.${scan.license_compatibility}` as TranslationKey)}
             </span>
           </div>
           <div className="mt-2 text-xs text-slate-500">
-            Scanner v{scan.scanner_version}
+            {t('security.scannerVersion', { version: scan.scanner_version })}
           </div>
         </div>
       </div>
@@ -71,17 +75,15 @@ export function SecurityReportPanel({ scan }: { scan: SecurityScanReport | null 
         <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-emerald-800">
           <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
           <div>
-            <div className="font-semibold">All automated security & specification checks passed</div>
-            <div className="text-xs text-emerald-700">
-              No prompt injection indicators, dangerous shell constructs, hardcoded secrets, or forbidden binaries detected.
-            </div>
+            <div className="font-semibold">{t('security.allPassedTitle')}</div>
+            <div className="text-xs text-emerald-700">{t('security.allPassedDesc')}</div>
           </div>
         </div>
       ) : (
         <div className="space-y-3">
           <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
             <ShieldAlert className="h-4 w-4 text-amber-600" />
-            Findings ({scan.findings.length})
+            {t('security.findingsTitle', { count: scan.findings.length })}
           </h4>
           {scan.findings.map((f, idx) => (
             <div
@@ -111,7 +113,8 @@ export function SecurityReportPanel({ scan }: { scan: SecurityScanReport | null 
                 </pre>
               )}
               <div className="mt-2.5 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                <span className="font-semibold text-slate-800">Recommendation:</span> {f.recommendation}
+                <span className="font-semibold text-slate-800">{t('security.recommendation')}</span>{' '}
+                {f.recommendation}
               </div>
             </div>
           ))}

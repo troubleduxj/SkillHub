@@ -5,10 +5,12 @@ import { Link } from 'react-router-dom';
 import { reviewApi } from '../api/client';
 import { LicenseBadge, RiskBadge, StatusBadge } from '../components/Badges';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n';
 import type { RiskLevel, SkillVersionStatus } from '../types/api';
 
 export function ReviewQueuePage() {
   const { hasRole } = useAuth();
+  const { t } = useI18n();
   const [statusFilter, setStatusFilter] = useState<SkillVersionStatus | ''>('');
   const [riskFilter, setRiskFilter] = useState<RiskLevel | ''>('');
 
@@ -25,7 +27,7 @@ export function ReviewQueuePage() {
   if (!hasRole('reviewer')) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
-        Reviewer or Admin role is required to access the Skill Review Queue.
+        {t('review.authRequired')}
       </div>
     );
   }
@@ -36,11 +38,9 @@ export function ReviewQueuePage() {
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
             <ShieldCheck className="h-6 w-6 text-indigo-600" />
-            Skill Review Queue
+            {t('review.title')}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Audit automated security scan findings, SPDX licenses, source files, and version diffs before publishing to the catalog.
-          </p>
+          <p className="mt-1 text-sm text-slate-600">{t('review.subtitle')}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -49,11 +49,11 @@ export function ReviewQueuePage() {
             onChange={(e) => setStatusFilter(e.target.value as SkillVersionStatus | '')}
             className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium"
           >
-            <option value="">Active Queue (Pending & Changes)</option>
-            <option value="pending_review">Pending Review</option>
-            <option value="changes_requested">Changes Requested</option>
-            <option value="published">Published</option>
-            <option value="rejected">Rejected</option>
+            <option value="">{t('review.filter.active')}</option>
+            <option value="pending_review">{t('badge.status.pending_review')}</option>
+            <option value="changes_requested">{t('badge.status.changes_requested')}</option>
+            <option value="published">{t('badge.status.published')}</option>
+            <option value="rejected">{t('badge.status.rejected')}</option>
           </select>
 
           <select
@@ -61,11 +61,11 @@ export function ReviewQueuePage() {
             onChange={(e) => setRiskFilter(e.target.value as RiskLevel | '')}
             className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium"
           >
-            <option value="">All Risk Levels</option>
-            <option value="critical">Critical</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
+            <option value="">{t('review.filter.allRisks')}</option>
+            <option value="critical">{t('badge.risk.critical')}</option>
+            <option value="high">{t('badge.risk.high')}</option>
+            <option value="medium">{t('badge.risk.medium')}</option>
+            <option value="low">{t('badge.risk.low')}</option>
           </select>
         </div>
       </div>
@@ -78,10 +78,8 @@ export function ReviewQueuePage() {
         </div>
       ) : queueQ.data && queueQ.data.items.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
-          <div className="text-base font-semibold text-slate-800">Queue is clear</div>
-          <p className="mt-1 text-sm text-slate-500">
-            No skill versions match the selected review filter.
-          </p>
+          <div className="text-base font-semibold text-slate-800">{t('review.clearTitle')}</div>
+          <p className="mt-1 text-sm text-slate-500">{t('review.clearDesc')}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -102,7 +100,8 @@ export function ReviewQueuePage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
                   <span>
-                    Submitted by <strong className="text-slate-700">@{item.submitted_by_username}</strong>
+                    {t('review.submittedBy')}{' '}
+                    <strong className="text-slate-700">@{item.submitted_by_username}</strong>
                   </span>
                   <span>·</span>
                   <a
@@ -117,7 +116,8 @@ export function ReviewQueuePage() {
                   </a>
                   <span>·</span>
                   <span className="font-mono">
-                    {item.upstream_commit_sha.slice(0, 8)} ({item.file_count} files)
+                    {item.upstream_commit_sha.slice(0, 8)} (
+                    {t('common.filesCount', { count: item.file_count })})
                   </span>
                 </div>
               </div>
@@ -126,7 +126,7 @@ export function ReviewQueuePage() {
                 to={`/reviews/${item.id}`}
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
               >
-                Inspect & Decide
+                {t('review.inspectBtn')}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>

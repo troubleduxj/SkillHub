@@ -19,10 +19,12 @@ import {
 } from '../components/Badges';
 import { SecurityReportPanel } from '../components/SecurityReportPanel';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n';
 
 export function ReviewDetailPage() {
   const { versionId = '' } = useParams();
   const { hasRole } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -71,7 +73,7 @@ export function ReviewDetailPage() {
   if (!hasRole('reviewer')) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
-        Reviewer or Admin permissions are required.
+        {t('review.authRequired')}
       </div>
     );
   }
@@ -83,7 +85,7 @@ export function ReviewDetailPage() {
   if (detailQ.isError || !detailQ.data) {
     return (
       <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
-        {(detailQ.error as Error)?.message || 'Review item not found.'}
+        {(detailQ.error as Error)?.message || t('review.notFound')}
       </div>
     );
   }
@@ -101,7 +103,7 @@ export function ReviewDetailPage() {
           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Queue
+          {t('review.backToQueue')}
         </Link>
         <span className="font-mono text-xs text-slate-400">{item.id}</span>
       </div>
@@ -148,14 +150,14 @@ export function ReviewDetailPage() {
             </a>
           </div>
           <div className="font-mono text-slate-600">
-            Submitted by <strong>@{item.submitted_by}</strong>
+            {t('review.submittedBy')} <strong>@{item.submitted_by}</strong>
           </div>
         </div>
       </div>
 
       {/* Automated Security & License Scan */}
       <section className="space-y-3">
-        <h2 className="text-base font-bold text-slate-900">1. Automated Security & License Audit</h2>
+        <h2 className="text-base font-bold text-slate-900">{t('review.sec1')}</h2>
         <SecurityReportPanel scan={item.security_scan} />
       </section>
 
@@ -163,17 +165,18 @@ export function ReviewDetailPage() {
       {item.diff && (
         <section className="space-y-3">
           <h2 className="text-base font-bold text-slate-900">
-            2. SKILL.md Diff vs Published v{item.diff.previous_version}
+            {t('review.secDiff', { version: item.diff.previous_version ?? '' })}
           </h2>
           <pre className="max-h-80 overflow-auto rounded-xl bg-slate-950 p-4 font-mono text-xs leading-relaxed">
             {item.diff.unified_patch.split('\n').map((line, i) => {
-              const cls = line.startsWith('+') && !line.startsWith('+++')
-                ? 'text-emerald-300'
-                : line.startsWith('-') && !line.startsWith('---')
-                  ? 'text-rose-300'
-                  : line.startsWith('@@')
-                    ? 'text-sky-300'
-                    : 'text-slate-300';
+              const cls =
+                line.startsWith('+') && !line.startsWith('+++')
+                  ? 'text-emerald-300'
+                  : line.startsWith('-') && !line.startsWith('---')
+                    ? 'text-rose-300'
+                    : line.startsWith('@@')
+                      ? 'text-sky-300'
+                      : 'text-slate-300';
               return (
                 <div key={i} className={cls}>
                   {line}
@@ -187,7 +190,7 @@ export function ReviewDetailPage() {
       {/* Source File Inspection */}
       <section className="space-y-3">
         <h2 className="text-base font-bold text-slate-900">
-          {item.diff ? '3.' : '2.'} Full Package File Inspection ({item.files.length} files)
+          {t('review.secFiles', { num: item.diff ? 3 : 2, count: item.files.length })}
         </h2>
         <div className="grid gap-4 lg:grid-cols-12">
           <div className="rounded-xl border border-slate-200 bg-white p-3 lg:col-span-4">
@@ -223,7 +226,10 @@ export function ReviewDetailPage() {
               </pre>
             ) : (
               <div className="rounded-xl bg-slate-100 p-6 text-xs text-slate-600">
-                Binary or large file ({activeFileObj?.mime_type}, {activeFileObj?.size_bytes} bytes). Inspect SHA-256 and security findings carefully.
+                {t('review.binaryNotice', {
+                  mime: activeFileObj?.mime_type ?? '',
+                  size: activeFileObj?.size_bytes ?? 0,
+                })}
               </div>
             )}
           </div>
@@ -233,7 +239,7 @@ export function ReviewDetailPage() {
       {/* Review Decision Form */}
       {canDecide && (
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-          <h2 className="text-base font-bold text-slate-900">Reviewer Decision</h2>
+          <h2 className="text-base font-bold text-slate-900">{t('review.decisionTitle')}</h2>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -244,9 +250,9 @@ export function ReviewDetailPage() {
             <div className="grid gap-2.5 sm:grid-cols-3">
               {(
                 [
-                  ['approve', 'Approve & Publish', 'border-emerald-300 bg-emerald-50 text-emerald-900'],
-                  ['request_changes', 'Request Changes', 'border-amber-300 bg-amber-50 text-amber-900'],
-                  ['reject', 'Reject Version', 'border-rose-300 bg-rose-50 text-rose-900'],
+                  ['approve', t('review.decision.approve'), 'border-emerald-300 bg-emerald-50 text-emerald-900'],
+                  ['request_changes', t('review.decision.requestChanges'), 'border-amber-300 bg-amber-50 text-amber-900'],
+                  ['reject', t('review.decision.reject'), 'border-rose-300 bg-rose-50 text-rose-900'],
                 ] as const
               ).map(([val, label, activeCls]) => (
                 <button
@@ -273,9 +279,9 @@ export function ReviewDetailPage() {
                     disabled={isCritical}
                     onChange={(e) => setCurated(e.target.checked)}
                   />
-                  Grant Curated Seal (verified quality & trusted provenance)
+                  {t('review.opt.curated')}
                   {isCritical && (
-                    <span className="text-rose-600">(disabled due to critical findings)</span>
+                    <span className="text-rose-600">{t('review.opt.curatedDisabled')}</span>
                   )}
                 </label>
 
@@ -285,7 +291,7 @@ export function ReviewDetailPage() {
                     checked={triggerMirror}
                     onChange={(e) => setTriggerMirror(e.target.checked)}
                   />
-                  Archive & mirror immutable version to Central Curated GitHub Repository
+                  {t('review.opt.mirror')}
                 </label>
 
                 {isCritical && (
@@ -296,7 +302,7 @@ export function ReviewDetailPage() {
                       onChange={(e) => setAckCritical(e.target.checked)}
                     />
                     <ShieldAlert className="h-4 w-4 shrink-0" />
-                    I have manually verified all critical security findings and explicitly approve publishing this version.
+                    {t('review.opt.ackCritical')}
                   </label>
                 )}
               </div>
@@ -304,7 +310,7 @@ export function ReviewDetailPage() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-600">
-                Review Comment (recorded permanently in audit trail) *
+                {t('review.commentLabel')}
               </label>
               <textarea
                 required
@@ -312,7 +318,7 @@ export function ReviewDetailPage() {
                 rows={3}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder="Document your security review, license verification, or requested fixes..."
+                placeholder={t('review.commentPlaceholder')}
                 className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
@@ -330,7 +336,9 @@ export function ReviewDetailPage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
               >
                 <CheckCircle2 className="h-4 w-4" />
-                {decideMut.isPending ? 'Submitting...' : 'Submit Review Decision'}
+                {decideMut.isPending
+                  ? t('review.submittingDecisionBtn')
+                  : t('review.submitDecisionBtn')}
               </button>
             </div>
           </form>
@@ -340,7 +348,7 @@ export function ReviewDetailPage() {
       {/* Past Review History */}
       {item.review_history.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-sm font-bold text-slate-800">Review History</h3>
+          <h3 className="text-sm font-bold text-slate-800">{t('review.historyTitle')}</h3>
           <div className="space-y-2">
             {item.review_history.map((h) => (
               <div key={h.id} className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs">

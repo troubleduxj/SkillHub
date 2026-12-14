@@ -4,10 +4,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiKeyApi } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n';
 import type { ApiKeyScope } from '../types/api';
 
 export function ApiKeysPage() {
   const { user, hasRole } = useAuth();
+  const { t } = useI18n();
   const qc = useQueryClient();
 
   const [name, setName] = useState('');
@@ -24,9 +26,8 @@ export function ApiKeysPage() {
 
   const createMut = useMutation({
     mutationFn: () => {
-      const scopes: ApiKeyScope[] = allowSubmit && hasRole('contributor')
-        ? ['skills:read', 'skills:submit']
-        : ['skills:read'];
+      const scopes: ApiKeyScope[] =
+        allowSubmit && hasRole('contributor') ? ['skills:read', 'skills:submit'] : ['skills:read'];
       return apiKeyApi.create({
         name: name.trim(),
         scopes,
@@ -48,11 +49,10 @@ export function ApiKeysPage() {
   if (!user) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
-        Please{' '}
+        {t('keys.authRequired')}{' '}
         <Link to="/auth" className="font-semibold underline">
-          sign in
-        </Link>{' '}
-        to issue and manage scoped API Keys for third-party Agents.
+          {t('nav.signIn')}
+        </Link>
       </div>
     );
   }
@@ -62,18 +62,14 @@ export function ApiKeysPage() {
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
           <KeyRound className="h-6 w-6 text-indigo-600" />
-          Developer API Keys
+          {t('keys.title')}
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Issue scoped tokens (<code className="font-mono text-xs">skh_live_...</code>) for any third-party Agent to search and load skills on demand via OpenAPI v1. Plaintext secrets are displayed only once.
-        </p>
+        <p className="mt-1 text-sm text-slate-600">{t('keys.subtitle')}</p>
       </div>
 
       {revealedKey && (
         <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5">
-          <div className="text-sm font-bold text-emerald-900">
-            New API Key Issued — Copy It Now (Shown Only Once)
-          </div>
+          <div className="text-sm font-bold text-emerald-900">{t('keys.revealedTitle')}</div>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <code className="flex-1 break-all rounded-lg bg-slate-950 px-3 py-2 font-mono text-xs text-emerald-300">
               {revealedKey}
@@ -88,7 +84,7 @@ export function ApiKeysPage() {
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
             >
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? 'Copied' : 'Copy Key'}
+              {copied ? t('common.copied') : t('keys.copyKeyBtn')}
             </button>
           </div>
         </div>
@@ -102,20 +98,22 @@ export function ApiKeysPage() {
         className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:flex-row sm:items-end"
       >
         <div className="flex-1">
-          <label className="block text-xs font-semibold text-slate-600">Key Label *</label>
+          <label className="block text-xs font-semibold text-slate-600">{t('keys.nameLabel')}</label>
           <input
             required
             minLength={2}
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. CI-Code-Reviewer-Agent"
+            placeholder={t('keys.namePlaceholder')}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
         </div>
 
         <div className="w-full sm:w-40">
-          <label className="block text-xs font-semibold text-slate-600">Expires (days)</label>
+          <label className="block text-xs font-semibold text-slate-600">
+            {t('keys.expiresLabel')}
+          </label>
           <input
             type="number"
             min={1}
@@ -133,7 +131,7 @@ export function ApiKeysPage() {
               checked={allowSubmit}
               onChange={(e) => setAllowSubmit(e.target.checked)}
             />
-            Include <code className="font-mono">skills:submit</code>
+            {t('keys.includeSubmit')}
           </label>
         )}
 
@@ -143,7 +141,7 @@ export function ApiKeysPage() {
           className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
         >
           <Plus className="h-4 w-4" />
-          Issue Key
+          {t('keys.issueBtn')}
         </button>
       </form>
 
@@ -151,12 +149,12 @@ export function ApiKeysPage() {
         <table className="w-full text-left text-xs">
           <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
             <tr>
-              <th className="px-4 py-3 font-semibold">Name</th>
-              <th className="px-4 py-3 font-semibold">Prefix</th>
-              <th className="px-4 py-3 font-semibold">Scopes</th>
-              <th className="px-4 py-3 font-semibold">Last Used</th>
-              <th className="px-4 py-3 font-semibold">Status</th>
-              <th className="px-4 py-3 font-semibold">Action</th>
+              <th className="px-4 py-3 font-semibold">{t('keys.col.name')}</th>
+              <th className="px-4 py-3 font-semibold">{t('keys.col.prefix')}</th>
+              <th className="px-4 py-3 font-semibold">{t('keys.col.scopes')}</th>
+              <th className="px-4 py-3 font-semibold">{t('keys.col.lastUsed')}</th>
+              <th className="px-4 py-3 font-semibold">{t('keys.col.status')}</th>
+              <th className="px-4 py-3 font-semibold">{t('keys.col.action')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -178,16 +176,16 @@ export function ApiKeysPage() {
                     </div>
                   </td>
                   <td className="px-4 py-3 text-slate-500">
-                    {k.last_used_at ? new Date(k.last_used_at).toLocaleString() : 'Never'}
+                    {k.last_used_at ? new Date(k.last_used_at).toLocaleString() : t('common.never')}
                   </td>
                   <td className="px-4 py-3">
                     {k.revoked_at ? (
                       <span className="rounded-full bg-rose-50 px-2 py-0.5 text-rose-700 ring-1 ring-rose-200">
-                        Revoked
+                        {t('common.revoked')}
                       </span>
                     ) : (
                       <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700 ring-1 ring-emerald-200">
-                        Active
+                        {t('common.active')}
                       </span>
                     )}
                   </td>
@@ -199,7 +197,7 @@ export function ApiKeysPage() {
                         className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
                       >
                         <Trash2 className="h-3 w-3" />
-                        Revoke
+                        {t('keys.revokeBtn')}
                       </button>
                     )}
                   </td>
@@ -208,7 +206,7 @@ export function ApiKeysPage() {
             ) : (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
-                  No API keys issued yet.
+                  {t('keys.empty')}
                 </td>
               </tr>
             )}

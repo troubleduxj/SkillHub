@@ -4,12 +4,14 @@ import { useState } from 'react';
 import { adminApi, catalogApi, skillApi } from '../api/client';
 import { MirrorBadge } from '../components/Badges';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n';
 import type { MirrorStatus, UserRole, UserStatus } from '../types/api';
 
 type AdminTab = 'users' | 'categories' | 'mirrors' | 'audit';
 
 export function AdminPage() {
   const { user, hasRole } = useAuth();
+  const { t, categoryLabel } = useI18n();
   const qc = useQueryClient();
   const [tab, setTab] = useState<AdminTab>('users');
   const [catName, setCatName] = useState('');
@@ -69,7 +71,7 @@ export function AdminPage() {
   if (!hasRole('admin')) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
-        Administrator permissions are required to access the Platform Governance Console.
+        {t('admin.authRequired')}
       </div>
     );
   }
@@ -79,20 +81,18 @@ export function AdminPage() {
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
           <Settings className="h-6 w-6 text-indigo-600" />
-          Platform Governance Console
+          {t('admin.title')}
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Manage independent users and RBAC roles, official skill categories, central GitHub mirror synchronization, and immutable governance audit logs.
-        </p>
+        <p className="mt-1 text-sm text-slate-600">{t('admin.subtitle')}</p>
       </div>
 
       <div className="flex flex-wrap gap-1 border-b border-slate-200">
         {(
           [
-            ['users', 'Users & RBAC', Users],
-            ['categories', 'Categories', FolderPlus],
-            ['mirrors', 'Central GitHub Mirrors', GitBranch],
-            ['audit', 'Audit Logs', ScrollText],
+            ['users', t('admin.tab.users'), Users],
+            ['categories', t('admin.tab.categories'), FolderPlus],
+            ['mirrors', t('admin.tab.mirrors'), GitBranch],
+            ['audit', t('admin.tab.audit'), ScrollText],
           ] as const
         ).map(([id, label, Icon]) => (
           <button
@@ -116,11 +116,11 @@ export function AdminPage() {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
               <tr>
-                <th className="px-4 py-3 font-semibold">User</th>
-                <th className="px-4 py-3 font-semibold">Email</th>
-                <th className="px-4 py-3 font-semibold">Role</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold">Created</th>
+                <th className="px-4 py-3 font-semibold">{t('admin.col.user')}</th>
+                <th className="px-4 py-3 font-semibold">{t('admin.col.email')}</th>
+                <th className="px-4 py-3 font-semibold">{t('admin.col.role')}</th>
+                <th className="px-4 py-3 font-semibold">{t('admin.col.status')}</th>
+                <th className="px-4 py-3 font-semibold">{t('admin.col.created')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -140,10 +140,10 @@ export function AdminPage() {
                       }
                       className="rounded border border-slate-300 bg-white px-2 py-1 text-xs disabled:opacity-50"
                     >
-                      <option value="consumer">consumer</option>
-                      <option value="contributor">contributor</option>
-                      <option value="reviewer">reviewer</option>
-                      <option value="admin">admin</option>
+                      <option value="consumer">{t('role.consumer')}</option>
+                      <option value="contributor">{t('role.contributor')}</option>
+                      <option value="reviewer">{t('role.reviewer')}</option>
+                      <option value="admin">{t('role.admin')}</option>
                     </select>
                   </td>
                   <td className="px-4 py-3">
@@ -155,8 +155,8 @@ export function AdminPage() {
                       }
                       className="rounded border border-slate-300 bg-white px-2 py-1 text-xs disabled:opacity-50"
                     >
-                      <option value="active">active</option>
-                      <option value="disabled">disabled</option>
+                      <option value="active">{t('common.active')}</option>
+                      <option value="disabled">{t('common.disabled')}</option>
                     </select>
                   </td>
                   <td className="px-4 py-3 text-slate-500">
@@ -179,21 +179,25 @@ export function AdminPage() {
             className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-end"
           >
             <div className="sm:w-56">
-              <label className="block text-xs font-semibold text-slate-600">Category Name *</label>
+              <label className="block text-xs font-semibold text-slate-600">
+                {t('admin.cat.nameLabel')}
+              </label>
               <input
                 required
                 value={catName}
                 onChange={(e) => setCatName(e.target.value)}
-                placeholder="e.g. Data Engineering"
+                placeholder={t('admin.cat.namePlaceholder')}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
               />
             </div>
             <div className="flex-1">
-              <label className="block text-xs font-semibold text-slate-600">Description</label>
+              <label className="block text-xs font-semibold text-slate-600">
+                {t('admin.cat.descLabel')}
+              </label>
               <input
                 value={catDesc}
                 onChange={(e) => setCatDesc(e.target.value)}
-                placeholder="Short category scope..."
+                placeholder={t('admin.cat.descPlaceholder')}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
               />
             </div>
@@ -201,7 +205,7 @@ export function AdminPage() {
               type="submit"
               className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
             >
-              Add Category
+              {t('admin.cat.addBtn')}
             </button>
           </form>
 
@@ -209,9 +213,9 @@ export function AdminPage() {
             {catsQ.data?.items.map((c) => (
               <div key={c.id} className="rounded-xl border border-slate-200 bg-white p-4">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900">{c.name}</span>
+                  <span className="font-bold text-slate-900">{categoryLabel(c.slug, c.name)}</span>
                   <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600">
-                    {c.skill_count} skills
+                    {t('admin.cat.skillsCount', { count: c.skill_count })}
                   </span>
                 </div>
                 <div className="mt-0.5 font-mono text-xs text-slate-400">{c.slug}</div>
@@ -225,17 +229,13 @@ export function AdminPage() {
       {tab === 'mirrors' && (
         <div className="space-y-4">
           <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-700">
-            Central Curated Repository:{' '}
+            {t('admin.mirror.label')}{' '}
             {mirrorsQ.data?.central_repo_configured ? (
               <strong className="font-mono text-emerald-700">
-                {mirrorsQ.data.central_github_repo} (Connected)
+                {t('admin.mirror.connected', { repo: mirrorsQ.data.central_github_repo ?? '' })}
               </strong>
             ) : (
-              <span className="text-amber-700">
-                Not configured — versions are safely archived locally in SkillHub immutable store. Set{' '}
-                <code className="font-mono">CENTRAL_GITHUB_REPO</code> and{' '}
-                <code className="font-mono">CENTRAL_GITHUB_TOKEN</code> to push Git tags.
-              </span>
+              <span className="text-amber-700">{t('admin.mirror.unconfigured')}</span>
             )}
           </div>
 
@@ -243,11 +243,11 @@ export function AdminPage() {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Skill</th>
-                  <th className="px-4 py-3 font-semibold">Version</th>
-                  <th className="px-4 py-3 font-semibold">Mirror Status</th>
-                  <th className="px-4 py-3 font-semibold">Immutable Tag</th>
-                  <th className="px-4 py-3 font-semibold">Action</th>
+                  <th className="px-4 py-3 font-semibold">{t('admin.mirror.colSkill')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('admin.mirror.colVersion')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('admin.mirror.colStatus')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('admin.mirror.colTag')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('admin.mirror.colAction')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -270,7 +270,7 @@ export function AdminPage() {
                         className="inline-flex items-center gap-1 rounded border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
                       >
                         <RefreshCw className="h-3 w-3" />
-                        Sync Mirror
+                        {t('admin.mirror.syncBtn')}
                       </button>
                     </td>
                   </tr>
@@ -288,7 +288,7 @@ export function AdminPage() {
               type="text"
               value={auditAction}
               onChange={(e) => setAuditAction(e.target.value)}
-              placeholder="Filter by exact action (e.g. skill.version.approved)"
+              placeholder={t('admin.audit.filterPlaceholder')}
               className="w-80 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs"
             />
           </div>
@@ -296,11 +296,11 @@ export function AdminPage() {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Timestamp</th>
-                  <th className="px-4 py-3 font-semibold">Actor</th>
-                  <th className="px-4 py-3 font-semibold">Action</th>
-                  <th className="px-4 py-3 font-semibold">Target</th>
-                  <th className="px-4 py-3 font-semibold">Metadata</th>
+                  <th className="px-4 py-3 font-semibold">{t('admin.audit.colTime')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('admin.audit.colActor')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('admin.audit.colAction')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('admin.audit.colTarget')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('admin.audit.colMeta')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -310,7 +310,7 @@ export function AdminPage() {
                       {new Date(log.created_at).toLocaleString()}
                     </td>
                     <td className="px-4 py-2.5 font-semibold text-slate-800">
-                      {log.actor_username ? `@${log.actor_username}` : 'system'}
+                      {log.actor_username ? `@${log.actor_username}` : t('common.system')}
                     </td>
                     <td className="px-4 py-2.5 font-mono text-indigo-700">{log.action}</td>
                     <td className="px-4 py-2.5 font-mono text-slate-600">
